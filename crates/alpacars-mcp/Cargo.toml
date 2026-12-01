@@ -1,0 +1,32 @@
+[package]
+name = "alpacars-mcp"
+description = "Model Context Protocol server for the Alpaca Markets API, built on alpacars"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+readme = "../../README.md"
+
+[dependencies]
+alpacars-mcp-core.workspace = true
+alpacars = "0.9"
+rmcp = { workspace = true, features = ["server", "transport-io"] }
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+jiff = { version = "1", default-features = false, features = ["std"] }
+uuid = "1"
+anyhow = "1"
+
+[dev-dependencies]
+wiremock = "0.6"
+
+[lints]
+workspace = true

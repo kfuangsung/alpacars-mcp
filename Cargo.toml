@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = ["crates/alpacars-mcp-core", "crates/alpacars-mcp"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+authors = ["Kachain Fuangsung <kachain.f@outlook.com>"]
+repository = "https://github.com/kfuangsung/alpacars-mcp"
+homepage = "https://github.com/kfuangsung/alpacars-mcp"
+publish = false
+
+[workspace.dependencies]
+alpacars-mcp-core = { path = "crates/alpacars-mcp-core" }
+rmcp = { version = "3.12", default-features = false }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+async-trait = "0.1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util"] }
+tracing = "0.1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

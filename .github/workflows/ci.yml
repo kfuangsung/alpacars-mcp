@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# On a PR branch a newer push supersedes the in-flight run, so cancel it. On main every
+# commit must keep its own verdict, so runs there are never cancelled.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  test:
+    # alpacars uses native-tls, which is a different backend per OS
+    # (OpenSSL / Security.framework / SChannel), so all three are covered.
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --workspace --all-targets --locked
+      - name: Test
+        run: cargo test --workspace --locked
+
+  msrv:
+    name: MSRV (1.89)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.89"
+      - uses: Swatinem/rust-cache@v2
+      - name: Build on MSRV
+        run: cargo build --workspace --all-targets --locked
+      - name: Test on MSRV
+        run: cargo test --workspace --locked
+
+  seam:
+    # The tool contract (alpacars-mcp-core) must not depend on alpacars, so that SDK
+    # changes stay inside crates/alpacars-mcp/src/adapter. Cargo.toml already prevents
+    # direct imports; this also catches a transitive path.
+    name: Seam (core is SDK-free)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: alpacars must not be in alpacars-mcp-core's dependency tree
+        run: |
+          set -euo pipefail
+          if cargo tree -p alpacars-mcp-core -e normal,build --prefix none --locked | grep -E '^alpacars v'; then
+            echo "::error::alpacars-mcp-core depends on alpacars; keep SDK code in crates/alpacars-mcp/src/adapter"
+            exit 1
+          fi
+      - name: alpacars must only be used in the adapter
+        run: |
+          set -euo pipefail
+          hits=$(grep -rlE '\balpacars::' crates --include='*.rs' | grep -vE '^crates/alpacars-mcp/(src/adapter/|tests/)' || true)
+          if [ -n "$hits" ]; then
+            echo "::error::alpacars used outside the adapter:"
+            echo "$hits"
+            exit 1
+          fi
