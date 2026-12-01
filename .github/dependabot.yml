@@ -1,0 +1,35 @@
+version: 2
+
+updates:
+  # Routine minor/patch updates come batched in one PR. alpacars is excluded from the
+  # group: it is the one dependency whose update can require adapter changes, so it
+  # always gets its own PR and review.
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+        exclude-patterns:
+          - "alpacars"
+    commit-message:
+      prefix: "chore"
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"
+      include: scope

@@ -1,0 +1,45 @@
+# cargo-deny configuration. Run locally with `cargo deny check`.
+#
+# The license allow-list was derived from a `cargo deny list --layout license` run against
+# this workspace's real dependency tree. If a new dependency introduces a license, add it
+# deliberately rather than broadening the list to make CI green.
+
+[graph]
+all-features = true
+
+[advisories]
+# No `ignore` entries, deliberately. This server places orders with real money; resolve
+# an advisory by upgrading. If an entry is ever needed, it must say why and until when.
+ignore = []
+
+[licenses]
+# Every entry is load-bearing for the current tree:
+#   MIT / Apache-2.0  nearly everything, and this project's own license
+#   BSD-3-Clause      encoding_rs, `(Apache-2.0 OR MIT) AND BSD-3-Clause`, an AND clause
+#   Unicode-3.0       the icu_* family, through idna -> url
+# Crates offering a choice (`Unlicense OR MIT`, `... OR LGPL-2.1-or-later`, `Zlib OR ...`)
+# resolve against MIT or Apache-2.0 and need nothing extra.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.8
+
+[licenses.private]
+# The workspace crates are `publish = false`; their license is still checked above.
+ignore = false
+
+[bans]
+# Duplicate transitive versions are normal and mostly outside our control: warn only.
+# Wildcard requirements make builds unreproducible and are ours to fix: deny. Path
+# dependencies between workspace members are not wildcards.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

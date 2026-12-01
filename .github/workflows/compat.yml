@@ -1,0 +1,53 @@
+name: alpacars compatibility
+
+# Early warning, not a merge gate. It builds and tests this server against:
+#   - the newest alpacars release that Cargo.toml's requirement allows, and
+#   - alpacars' main branch (changes that are not released yet).
+# A red run means the adapter (crates/alpacars-mcp/src/adapter) needs updating before
+# the next alpacars release lands. The tool contract in alpacars-mcp-core should not
+# need to change.
+on:
+  schedule:
+    # Mondays 07:00 UTC.
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  compat:
+    name: alpacars ${{ matrix.source }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [latest-release, main]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: compat-${{ matrix.source }}
+      - name: Use the newest semver-compatible release
+        if: matrix.source == 'latest-release'
+        run: cargo update -p alpacars
+      - name: Use alpacars main
+        if: matrix.source == 'main'
+        # Rewrites the requirement rather than using [patch]: a patch only applies while
+        # main is semver-compatible with "0.9", and would silently stop testing main once
+        # it moves to 0.10, which is exactly the release this job should warn about.
+        run: |
+          sed -i -E 's|^alpacars = .*|alpacars = { git = "https://github.com/kfuangsung/alpacars", branch = "main" }|' \
+            crates/alpacars-mcp/Cargo.toml
+          grep '^alpacars' crates/alpacars-mcp/Cargo.toml
+          cargo update -p alpacars
+      - name: Resolved alpacars version
+        run: cargo tree -p alpacars-mcp -i alpacars --depth 0
+      - name: Build
+        run: cargo build --workspace --all-targets
+      - name: Test
+        run: cargo test --workspace

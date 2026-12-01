@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- MCP server over stdio for Alpaca Markets, built on `alpacars` 0.9 and `rmcp` 3.12.
+- 30 tools: Trading API (account, orders, positions, assets, clock, calendar, portfolio history, activities, watchlists, option contracts) and historical market data (stock/crypto bars, quotes and snapshots, option chains and snapshots, news, most actives, market movers).
+- Paper trading by default; `--live` / `ALPACARS_MCP_LIVE` to opt into live trading.
+- `--read-only` / `ALPACARS_MCP_READ_ONLY` removes every order- and position-changing tool.
+- Read-only and destructive tool annotations.
+- Single-page bars, news and option-chain responses, each with `next_page_token`.
+- Workspace split: `alpacars-mcp-core` (tool contract, no SDK dependency) and `alpacars-mcp` (binary + alpacars adapter).
+- CI (lint, tests on Linux/macOS/Windows, MSRV 1.89, seam check), cargo-deny, a weekly alpacars compatibility job, Dependabot, and a tag-driven release workflow that publishes binaries.
