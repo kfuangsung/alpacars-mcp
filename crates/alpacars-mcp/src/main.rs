@@ -39,7 +39,11 @@ async fn main() -> anyhow::Result<()> {
     let paper = options.environment == Environment::Paper;
     let gateway = Arc::new(AlpacarsGateway::new(&config.key, &config.secret, paper)?);
     if !paper {
-        tracing::warn!("LIVE trading environment: orders use real money");
+        tracing::warn!(
+            read_only = options.read_only,
+            "LIVE trading environment: orders use real money and you are responsible for every \
+             order placed through this server"
+        );
     }
     tracing::info!(
         environment = %options.environment,

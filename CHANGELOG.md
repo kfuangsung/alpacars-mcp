@@ -15,4 +15,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Read-only and destructive tool annotations.
 - Single-page bars, news and option-chain responses, each with `next_page_token`.
 - Workspace split: `alpacars-mcp-core` (tool contract, no SDK dependency) and `alpacars-mcp` (binary + alpacars adapter).
+- Disclaimers: a warning banner and expanded Disclaimer section in the README (risk of loss, AI and prompt-injection risk, not financial advice, data accuracy, no affiliation with Alpaca, no warranty or liability), a disclaimer in `--help`, and server instructions that tell the client to confirm every order-changing call and not to present results as financial advice, in paper as well as live.
 - CI (lint, tests on Linux/macOS/Windows, MSRV 1.89, seam check), cargo-deny, a weekly alpacars compatibility job, Dependabot, and a tag-driven release workflow that publishes binaries.
