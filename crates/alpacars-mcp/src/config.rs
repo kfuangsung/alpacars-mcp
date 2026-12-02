@@ -26,7 +26,13 @@ ENVIRONMENT:
     ALPACARS_MCP_LIVE        true to trade live (same as --live)
     ALPACARS_MCP_READ_ONLY   true for read-only mode (same as --read-only)
     ALPACARS_MCP_DATA_FEED   Default stock feed: iex (default), sip, delayed_sip, boats, overnight
-    RUST_LOG                 Log filter for stderr, e.g. debug";
+    RUST_LOG                 Log filter for stderr, e.g. debug
+
+DISCLAIMER:
+    Unofficial; not affiliated with or endorsed by Alpaca. Not financial advice.
+    Provided as is, without warranty. With trading enabled, an AI client can place,
+    change and cancel orders on your account, and you are responsible for every one.
+    Trading involves risk of loss. Start with paper keys and --read-only.";
 
 #[derive(Debug, Clone)]
 pub struct Config {

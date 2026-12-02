@@ -6,6 +6,9 @@
 [![Rust](https://img.shields.io/badge/rust-1.89%2B-orange?logo=rust)](https://www.rust-lang.org)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#-license)
 
+> [!WARNING]
+> **This server lets an AI place, change and cancel real orders on your brokerage account.** It is unofficial, not financial advice, and comes without warranty. You are responsible for every order it places. Read the [Disclaimer](#disclaimer) before you use live keys.
+
 ---
 
 ## ✨ Features
@@ -119,9 +122,21 @@ APCA_API_KEY_ID=... APCA_API_SECRET_KEY=... npx @modelcontextprotocol/inspector 
 
 **Releasing:** bump `version` in the root `Cargo.toml`, add a `## [X.Y.Z]` section to [CHANGELOG.md](CHANGELOG.md), then tag `vX.Y.Z` and push the tag. The release workflow checks the tag against the version, builds binaries for Linux, macOS and Windows, and publishes a GitHub Release.
 
+<a id="disclaimer"></a>
+
 ## ⚠️ Disclaimer
 
-This software can place real trades. It is provided as is, without warranty. You are responsible for every order it places on your account. Start with paper trading and `--read-only`.
+**Use at your own risk.** By running this software you accept the following:
+
+- **Real money.** With `--live` and trading tools enabled, any MCP client connected to this server can place, replace and cancel orders and close positions on your Alpaca account. Filled orders cannot be undone. Trading stocks, options and crypto involves substantial risk of loss, and options can lose their entire value. Losses may exceed what you expected, and on margin they may exceed your deposit.
+- **AI makes mistakes.** Language models misread prompts, hallucinate symbols, quantities and prices, mistake paper results for live ones, and can act on instructions hidden in tool output such as news articles (prompt injection). Destructive tools carry MCP annotations and the server tells the client to confirm each order, but this project cannot make a client honor either. Review every order before you approve it, and do not let an agent run trading tools unattended.
+- **Not advice.** Nothing this software or a connected AI returns is financial, investment, tax or legal advice, or a recommendation to buy or sell any security. Consult a licensed professional before you make investment decisions.
+- **Data may be wrong.** Market data, news and screeners come from Alpaca and may be delayed, incomplete or inaccurate. The default `iex` feed covers only part of the market. Do not rely on it for time-sensitive decisions.
+- **Not affiliated.** This is an independent, unofficial project. It is not affiliated with, endorsed by or supported by Alpaca Markets or its affiliates, or by Anthropic. "Alpaca" is a trademark of its owner. Your use of Alpaca is governed by your agreements with Alpaca.
+- **No warranty, no liability.** The software is provided "as is", without warranty of any kind, as stated in [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE). The authors and contributors are not liable for any trading losses, missed trades, erroneous orders, data errors or other damages arising from its use.
+- **Your keys, your responsibility.** Keep API keys out of shared configs and version control. Anyone who can start this server with your keys can trade your account.
+
+**Recommended:** start with paper keys and `--read-only`, move to paper trading, and only use `--live` once you have reviewed how your client asks for confirmation.
 
 ## 📄 License
 

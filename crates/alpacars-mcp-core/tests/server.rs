@@ -4,8 +4,8 @@
 use std::sync::{Arc, Mutex};
 
 use alpacars_mcp_core::{
-    params::*, AlpacaMcpServer, GatewayError, GatewayResult, MarketDataGateway, ServerOptions,
-    TradingGateway,
+    params::*, AlpacaMcpServer, Environment, GatewayError, GatewayResult, MarketDataGateway,
+    ServerOptions, TradingGateway,
 };
 use async_trait::async_trait;
 use rmcp::{
@@ -358,4 +358,41 @@ async fn get_order_requires_exactly_one_id() {
         .call("get_order", json!({ "client_order_id": "abc" }))
         .await;
     assert_eq!(r.is_error, Some(false));
+}
+
+#[tokio::test]
+async fn instructions_carry_disclaimers_for_each_mode() {
+    let instructions = |options: ServerOptions| async move {
+        let h = start(options, false).await;
+        h.client
+            .peer_info()
+            .and_then(|i| i.instructions.clone())
+            .expect("instructions")
+    };
+
+    let live = instructions(ServerOptions {
+        environment: Environment::Live,
+        ..Default::default()
+    })
+    .await;
+    assert!(live.contains("REAL money"), "{live}");
+    assert!(live.contains("explicit confirmation"), "{live}");
+    assert!(live.contains("is financial, investment"), "{live}");
+
+    let paper = instructions(ServerOptions::default()).await;
+    assert!(paper.contains("Paper account"), "{paper}");
+    assert!(paper.contains("explicit confirmation"), "{paper}");
+    assert!(paper.contains("is financial, investment"), "{paper}");
+
+    let read_only = instructions(ServerOptions {
+        read_only: true,
+        ..Default::default()
+    })
+    .await;
+    assert!(read_only.contains("Read-only"), "{read_only}");
+    assert!(!read_only.contains("explicit confirmation"), "{read_only}");
+    assert!(
+        read_only.contains("is financial, investment"),
+        "{read_only}"
+    );
 }

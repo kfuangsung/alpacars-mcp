@@ -96,12 +96,29 @@ impl AlpacaMcpServer {
             "Alpaca Markets tools. Trading environment: {env}. ",
             env = self.options.environment
         );
-        if self.options.environment == Environment::Live {
-            s.push_str("Orders place REAL trades with REAL money; confirm with the user first. ");
-        }
         if self.options.read_only {
             s.push_str("Read-only mode: order and position-changing tools are disabled. ");
+        } else {
+            match self.options.environment {
+                Environment::Live => s.push_str(
+                    "LIVE account: every order and position change uses REAL money and can \
+                     lose it; filled trades cannot be undone. ",
+                ),
+                Environment::Paper => {
+                    s.push_str("Paper account: orders are simulated and use no real money. ")
+                }
+            }
+            s.push_str(
+                "Before calling any tool that places, replaces or cancels orders or closes \
+                 positions, state the exact action (symbol, side, quantity, order type, price) \
+                 and get the user's explicit confirmation. Never trade on your own initiative. ",
+            );
         }
+        s.push_str(
+            "Market data, news and screener results may be delayed, incomplete or wrong. \
+             Nothing from these tools, or your analysis of it, is financial, investment, tax \
+             or legal advice; do not present it as such. ",
+        );
         s.push_str(
             "Quantities and prices are decimal strings (\"1.5\"). Times are RFC 3339 \
              (\"2026-01-02T15:04:05Z\"); dates are YYYY-MM-DD. Responses are Alpaca's JSON.",
