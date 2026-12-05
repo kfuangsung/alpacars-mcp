@@ -43,6 +43,17 @@ pub enum TimeInForce {
     Ioc,
     /// Fill or kill.
     Fok,
+    /// Good till date: open until `expires_at`. Event contracts only, and not accepted by
+    /// `replace_order`.
+    Gtd,
+}
+
+/// The side of an event contract (prediction market) an order trades.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EventOutcome {
+    Yes,
+    No,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -302,7 +313,8 @@ pub struct SubmitOrderParams {
     /// Defaults to `market`.
     #[serde(rename = "type")]
     pub order_type: Option<OrderType>,
-    /// Defaults to `day`. Crypto requires `gtc` or `ioc`.
+    /// Defaults to `day`. Crypto requires `gtc` or `ioc`. `gtd` is for event contracts
+    /// and needs `expires_at`.
     pub time_in_force: Option<TimeInForce>,
     /// Quantity as a decimal string (fractional allowed for eligible assets). Give this
     /// or `notional`.
@@ -327,6 +339,13 @@ pub struct SubmitOrderParams {
     pub stop_loss_stop_price: Option<String>,
     /// Bracket/stop-loss leg: optional limit price (stop-limit stop loss).
     pub stop_loss_limit_price: Option<String>,
+    /// Event contracts (prediction markets) only, and required on them: `yes` or `no`.
+    /// Event contract orders are `limit` orders with a whole-number `qty` and a
+    /// `limit_price` from 0.01 to 0.99. Paper trading only for now.
+    pub event_outcome: Option<EventOutcome>,
+    /// When a `gtd` order expires (RFC 3339, in the future). Required with `gtd`, and
+    /// rejected with any other `time_in_force`.
+    pub expires_at: Option<String>,
 }
 
 impl SubmitOrderParams {
@@ -372,6 +391,49 @@ impl SubmitOrderParams {
         if self.stop_loss_limit_price.is_some() && self.stop_loss_stop_price.is_none() {
             return Err("`stop_loss_limit_price` needs `stop_loss_stop_price`".into());
         }
+        let gtd = self.time_in_force() == TimeInForce::Gtd;
+        if gtd && self.expires_at.is_none() {
+            return Err("`gtd` orders need `expires_at`".into());
+        }
+        if !gtd && self.expires_at.is_some() {
+            return Err("`expires_at` is only allowed with `time_in_force` `gtd`".into());
+        }
+        if gtd && self.event_outcome.is_none() {
+            return Err(
+                "`gtd` is only for event contract orders, which need `event_outcome`".into(),
+            );
+        }
+        if self.event_outcome.is_some() {
+            self.validate_event_contract()?;
+        }
+        Ok(())
+    }
+
+    fn validate_event_contract(&self) -> Result<(), String> {
+        if self.order_type() != OrderType::Limit {
+            return Err("event contract orders must be `limit` orders".into());
+        }
+        let whole = self
+            .qty
+            .as_deref()
+            .is_some_and(|q| !q.is_empty() && q.bytes().all(|b| b.is_ascii_digit()));
+        if !whole {
+            return Err("event contract orders need a whole-number `qty`".into());
+        }
+        let price_ok = self
+            .limit_price
+            .as_deref()
+            .and_then(|p| p.parse::<f64>().ok())
+            .is_some_and(|p| (0.01..=0.99).contains(&p));
+        if !price_ok {
+            return Err("event contract `limit_price` must be from 0.01 to 0.99".into());
+        }
+        if self.extended_hours == Some(true) {
+            return Err("event contract orders can't use `extended_hours`".into());
+        }
+        if self.take_profit_limit_price.is_some() || self.stop_loss_stop_price.is_some() {
+            return Err("event contract orders can't have bracket legs".into());
+        }
         Ok(())
     }
 }
@@ -381,12 +443,22 @@ pub struct ReplaceOrderParams {
     /// Alpaca order ID (UUID) of the open order to replace.
     pub order_id: String,
     pub qty: Option<String>,
+    /// Any value but `gtd`, which can't be set or changed on a replacement.
     pub time_in_force: Option<TimeInForce>,
     pub limit_price: Option<String>,
     pub stop_price: Option<String>,
     /// New trail (dollars or percent, matching the original order).
     pub trail: Option<String>,
     pub client_order_id: Option<String>,
+}
+
+impl ReplaceOrderParams {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.time_in_force == Some(TimeInForce::Gtd) {
+            return Err("`gtd` can't be set or changed on a replacement".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
@@ -602,6 +674,65 @@ mod tests {
         o.order_type = Some(OrderType::Limit);
         o.limit_price = Some("1".into());
         assert!(o.validate().unwrap_err().contains("market"));
+    }
+
+    fn event_order() -> SubmitOrderParams {
+        SubmitOrderParams {
+            symbol: "KXFEDDECISION-26DEC-H0".into(),
+            side: Some(OrderSide::Buy),
+            order_type: Some(OrderType::Limit),
+            qty: Some("10".into()),
+            limit_price: Some("0.42".into()),
+            event_outcome: Some(EventOutcome::Yes),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn event_contract_validation() {
+        assert!(event_order().validate().is_ok());
+        let mut o = event_order();
+        o.order_type = Some(OrderType::Market);
+        o.limit_price = None;
+        assert!(o.validate().unwrap_err().contains("limit"));
+        let mut o = event_order();
+        o.qty = Some("1.5".into());
+        assert!(o.validate().unwrap_err().contains("whole-number"));
+        let mut o = event_order();
+        o.limit_price = Some("1".into());
+        assert!(o.validate().unwrap_err().contains("0.01 to 0.99"));
+        let mut o = event_order();
+        o.extended_hours = Some(true);
+        assert!(o.validate().unwrap_err().contains("extended_hours"));
+        let mut o = event_order();
+        o.stop_loss_stop_price = Some("0.2".into());
+        assert!(o.validate().unwrap_err().contains("bracket"));
+    }
+
+    #[test]
+    fn gtd_needs_expires_at_and_an_event_contract() {
+        let mut o = event_order();
+        o.time_in_force = Some(TimeInForce::Gtd);
+        assert!(o.validate().unwrap_err().contains("expires_at"));
+        o.expires_at = Some("2026-12-31T21:00:00Z".into());
+        assert!(o.validate().is_ok());
+        o.event_outcome = None;
+        assert!(o.validate().unwrap_err().contains("event_outcome"));
+        let mut o = event_order();
+        o.expires_at = Some("2026-12-31T21:00:00Z".into());
+        assert!(o.validate().unwrap_err().contains("only allowed"));
+    }
+
+    #[test]
+    fn replace_order_rejects_gtd() {
+        let mut p = ReplaceOrderParams {
+            order_id: "x".into(),
+            time_in_force: Some(TimeInForce::Gtc),
+            ..Default::default()
+        };
+        assert!(p.validate().is_ok());
+        p.time_in_force = Some(TimeInForce::Gtd);
+        assert!(p.validate().unwrap_err().contains("gtd"));
     }
 
     #[test]
