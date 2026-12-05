@@ -13,7 +13,7 @@ readme = "../../README.md"
 
 [dependencies]
 alpacars-mcp-core.workspace = true
-alpacars = "0.9"
+alpacars = "0.10"
 rmcp = { workspace = true, features = ["server", "transport-io"] }
 serde.workspace = true
 serde_json.workspace = true
