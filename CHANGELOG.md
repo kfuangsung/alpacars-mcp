@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
 ### Added
 - MCP server over stdio for Alpaca Markets, built on `alpacars` 0.10 and `rmcp` 3.12.
 - 30 tools: Trading API (account, orders, positions, assets, clock, calendar, portfolio history, activities, watchlists, option contracts) and historical market data (stock/crypto bars, quotes and snapshots, option chains and snapshots, news, most actives, market movers).
