@@ -38,8 +38,8 @@ jobs:
       - name: Use alpacars main
         if: matrix.source == 'main'
         # Rewrites the requirement rather than using [patch]: a patch only applies while
-        # main is semver-compatible with "0.9", and would silently stop testing main once
-        # it moves to 0.10, which is exactly the release this job should warn about.
+        # main is semver-compatible with "0.10", and would silently stop testing main once
+        # it moves to 0.11, which is exactly the release this job should warn about.
         run: |
           sed -i -E 's|^alpacars = .*|alpacars = { git = "https://github.com/kfuangsung/alpacars", branch = "main" }|' \
             crates/alpacars-mcp/Cargo.toml
