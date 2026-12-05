@@ -318,6 +318,40 @@ async fn submit_order_forwards_params() {
 }
 
 #[tokio::test]
+async fn submit_order_forwards_event_contract_fields() {
+    let h = start(ServerOptions::default(), false).await;
+    let r = h
+        .call(
+            "submit_order",
+            json!({
+                "symbol": "KXFEDDECISION-26DEC-H0", "side": "buy", "type": "limit",
+                "qty": "10", "limit_price": "0.42", "event_outcome": "no",
+                "time_in_force": "gtd", "expires_at": "2026-12-31T21:00:00Z"
+            }),
+        )
+        .await;
+    assert_eq!(r.is_error, Some(false), "{}", text(&r));
+    let (_, arg) = h.fake.last();
+    assert_eq!(arg["event_outcome"], "no");
+    assert_eq!(arg["time_in_force"], "gtd");
+    assert_eq!(arg["expires_at"], "2026-12-31T21:00:00Z");
+}
+
+#[tokio::test]
+async fn replace_order_rejects_gtd_before_the_gateway() {
+    let h = start(ServerOptions::default(), false).await;
+    let r = h
+        .call(
+            "replace_order",
+            json!({ "order_id": "61e69015-8549-4bfd-b9c3-01e75843f47d", "time_in_force": "gtd" }),
+        )
+        .await;
+    assert_eq!(r.is_error, Some(true));
+    assert!(text(&r).contains("gtd"));
+    assert_eq!(h.fake.count(), 0);
+}
+
+#[tokio::test]
 async fn data_tools_fill_defaults() {
     let options = ServerOptions {
         default_stock_feed: StockFeed::Sip,

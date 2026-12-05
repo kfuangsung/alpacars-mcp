@@ -101,6 +101,56 @@ async fn notional_market_order_omits_qty() {
     assert!(body.get("order_class").is_none(), "{body}");
 }
 
+fn event_order() -> SubmitOrderParams {
+    SubmitOrderParams {
+        symbol: "KXFEDDECISION-26DEC-H0".into(),
+        side: Some(OrderSide::Buy),
+        order_type: Some(OrderType::Limit),
+        time_in_force: Some(TimeInForce::Gtd),
+        qty: Some("10".into()),
+        limit_price: Some("0.42".into()),
+        event_outcome: Some(EventOutcome::Yes),
+        expires_at: Some("2026-12-31T21:00:00Z".into()),
+        ..Default::default()
+    }
+}
+
+#[tokio::test]
+async fn event_contract_gtd_order_sends_outcome_and_expiry() {
+    let (server, gw) = setup().await;
+    Mock::given(method("POST"))
+        .and(path("/v2/orders"))
+        .and(body_partial_json(json!({
+            "symbol": "KXFEDDECISION-26DEC-H0",
+            "side": "buy",
+            "type": "limit",
+            "qty": "10",
+            "limit_price": "0.42",
+            "time_in_force": "gtd",
+            "event_outcome": "yes",
+            "expires_at": "2026-12-31T21:00:00Z"
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_string(ORDER_JSON))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    gw.submit_order(&event_order()).await.expect("submit");
+}
+
+#[tokio::test]
+async fn bad_expires_at_is_an_input_error() {
+    let (server, gw) = setup().await;
+    let mut p = event_order();
+    p.expires_at = Some("new year's eve".into());
+    let err = gw.submit_order(&p).await.unwrap_err();
+    assert!(
+        matches!(&err, GatewayError::InvalidInput(m) if m.contains("expires_at")),
+        "{err:?}"
+    );
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn api_errors_map_to_gateway_errors() {
     let (server, gw) = setup().await;

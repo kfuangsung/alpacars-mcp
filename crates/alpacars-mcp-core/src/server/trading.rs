@@ -101,9 +101,11 @@ impl AlpacaMcpServer {
 
 #[tool_router(router = trading_write_router, vis = "pub(super)")]
 impl AlpacaMcpServer {
-    /// Place an order for a stock, crypto pair or option contract. Supports market, limit,
-    /// stop, stop_limit and trailing_stop orders, and brackets via `take_profit_limit_price`
-    /// and `stop_loss_stop_price`. `side` is required.
+    /// Place an order for a stock, crypto pair, option contract or event contract. Supports
+    /// market, limit, stop, stop_limit and trailing_stop orders, and brackets via
+    /// `take_profit_limit_price` and `stop_loss_stop_price`. `side` is required. An event
+    /// contract (prediction market, paper only for now) order needs `event_outcome` and is
+    /// a limit order; `gtd` with `expires_at` keeps it open until a set time.
     #[tool(annotations(destructive_hint = true, open_world_hint = true))]
     async fn submit_order(&self, Parameters(p): Parameters<SubmitOrderParams>) -> ToolResult {
         if let Some(refused) = self.guard_write() {
@@ -121,6 +123,9 @@ impl AlpacaMcpServer {
     async fn replace_order(&self, Parameters(p): Parameters<ReplaceOrderParams>) -> ToolResult {
         if let Some(refused) = self.guard_write() {
             return Ok(refused);
+        }
+        if let Err(e) = p.validate() {
+            return Ok(error_result(e));
         }
         Ok(respond(self.trading.replace_order(&p).await))
     }

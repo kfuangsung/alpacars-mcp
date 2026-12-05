@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - MCP server over stdio for Alpaca Markets, built on `alpacars` 0.10 and `rmcp` 3.12.
 - 30 tools: Trading API (account, orders, positions, assets, clock, calendar, portfolio history, activities, watchlists, option contracts) and historical market data (stock/crypto bars, quotes and snapshots, option chains and snapshots, news, most actives, market movers).
+- Event contract (prediction market) orders in `submit_order`: `event_outcome` (`yes` / `no`), and the `gtd` time in force with `expires_at`. Both are checked before the order is sent, and `replace_order` refuses `gtd`.
 - Paper trading by default; `--live` / `ALPACARS_MCP_LIVE` to opt into live trading.
 - `--read-only` / `ALPACARS_MCP_READ_ONLY` removes every order- and position-changing tool.
 - Read-only and destructive tool annotations.

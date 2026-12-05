@@ -146,6 +146,8 @@ impl TradingGateway for AlpacarsGateway {
         order.trail_percent = p.trail_percent.clone();
         order.extended_hours = p.extended_hours;
         order.client_order_id = p.client_order_id.clone();
+        order.event_outcome = opt_wire(p.event_outcome.as_ref())?;
+        order.expires_at = opt_timestamp("expires_at", p.expires_at.as_ref())?;
 
         order.take_profit =
             p.take_profit_limit_price
