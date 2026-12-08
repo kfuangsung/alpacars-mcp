@@ -100,6 +100,10 @@ One server process serves many clients and sessions with one set of Alpaca keys,
 - **No TLS.** The server speaks plain HTTP. To expose it beyond the machine, put it behind a reverse proxy that terminates TLS, so the token isn't sent in the clear.
 - **Browsers are refused.** Requests carrying an `Origin` header are rejected, which keeps web pages you visit from calling the server. To use the browser-based MCP Inspector, allow its origin: `ALPACARS_MCP_ALLOWED_ORIGINS=http://localhost:6274`.
 
+### LangChain
+
+[`examples/langchain`](examples/langchain) is a LangChain agent on Claude that loads these tools with `langchain-mcp-adapters`, over stdio or Streamable HTTP, and keeps only the read-only ones.
+
 ## 🧰 Tools
 
 | Area | Tools |

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streamable HTTP transport: `--transport http` (or `ALPACARS_MCP_TRANSPORT=http`) serves MCP at `/mcp` on `--bind` / `ALPACARS_MCP_BIND` (default `127.0.0.1:8000`). stdio stays the default.
 - `ALPACARS_MCP_HTTP_TOKEN` requires `Authorization: Bearer <token>` on every request. It is mandatory when binding a non-loopback address.
 - `ALPACARS_MCP_ALLOWED_HOSTS` (default loopback only, against DNS rebinding) and `ALPACARS_MCP_ALLOWED_ORIGINS` (default none: requests with an `Origin` header are refused).
+- `examples/langchain`: a LangChain agent on Claude that uses the server through `langchain-mcp-adapters` over stdio or Streamable HTTP, limited to read-only tools.
 
 ### Security
 - `serde_json` 1.0.154 → 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
