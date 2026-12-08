@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-An MCP server (stdio) exposing Alpaca Markets through the user's `alpacars` SDK, built on `rmcp`. It covers the Trading API and historical market data. It does not cover the Broker API or live streams.
+An MCP server (stdio, or Streamable HTTP with `--transport http`) exposing Alpaca Markets through the user's `alpacars` SDK, built on `rmcp`. It covers the Trading API and historical market data. It does not cover the Broker API or live streams.
 
 ## The one rule: keep alpacars behind the seam
 
@@ -34,7 +34,9 @@ cargo deny check
 
 On a machine without `libssl-dev`, `openssl-sys` fails to build. Install `pkg-config libssl-dev`, or point `OPENSSL_DIR` at another OpenSSL install.
 
-stdout is the MCP protocol channel, so never print to it from the server. Logs go to stderr through `tracing`.
+stdout is the MCP protocol channel in stdio mode, so never print to it from the server. Logs go to stderr through `tracing`.
+
+The HTTP transport lives in `crates/alpacars-mcp/src/http.rs` (axum + rmcp's `StreamableHttpService`). Keep its safe defaults: loopback bind, a token required for any other bind, loopback-only `Host`, and requests with an `Origin` header refused unless allowed. `tests/http.rs` covers them over a real socket.
 
 ## Releasing
 

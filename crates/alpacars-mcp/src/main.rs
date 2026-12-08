@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use alpacars_mcp::{
     adapter::AlpacarsGateway,
-    config::{Command, Config, USAGE},
+    config::{Command, Config, Transport, USAGE},
+    http,
 };
 use alpacars_mcp_core::{AlpacaMcpServer, Environment};
 use rmcp::{transport::stdio, ServiceExt};
@@ -48,12 +49,27 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!(
         environment = %options.environment,
         read_only = options.read_only,
+        transport = match config.transport {
+            Transport::Stdio => "stdio",
+            Transport::Http(_) => "http",
+        },
         "starting alpacars-mcp {}",
         env!("CARGO_PKG_VERSION")
     );
 
     let server = AlpacaMcpServer::new(gateway.clone(), gateway, options);
-    let service = server.serve(stdio()).await?;
-    service.waiting().await?;
+    match &config.transport {
+        Transport::Stdio => {
+            let service = server.serve(stdio()).await?;
+            service.waiting().await?;
+        }
+        Transport::Http(http_config) => {
+            http::serve(server, http_config, async {
+                let _ = tokio::signal::ctrl_c().await;
+                tracing::info!("shutting down");
+            })
+            .await?;
+        }
+    }
     Ok(())
 }
