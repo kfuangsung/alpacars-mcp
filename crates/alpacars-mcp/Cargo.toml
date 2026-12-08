@@ -14,11 +14,13 @@ readme = "../../README.md"
 [dependencies]
 alpacars-mcp-core.workspace = true
 alpacars = "0.10"
-rmcp = { workspace = true, features = ["server", "transport-io"] }
+rmcp = { workspace = true, features = ["server", "transport-io", "transport-streamable-http-server"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio-util = "0.7"
 serde.workspace = true
 serde_json.workspace = true
 async-trait.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["net", "signal"] }
 tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
@@ -27,6 +29,7 @@ anyhow = "1"
 
 [dev-dependencies]
 wiremock = "0.6"
+reqwest = { version = "0.13", default-features = false }
 
 [lints]
 workspace = true

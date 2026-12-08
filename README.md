@@ -18,7 +18,7 @@
 - **Read-only mode** (`--read-only`) removes every tool that places, changes or cancels orders or closes positions.
 - **Tool annotations** tell clients which tools are read-only and which are destructive, so they can ask before running the destructive ones.
 - **Bounded responses.** Bars, news and option chains return one page plus a `next_page_token`, never an unbounded history.
-- **stdio transport.** Runs locally on your machine, and your API keys never leave it.
+- **stdio or Streamable HTTP.** stdio by default: the client starts the server on your machine, and your API keys never leave it. `--transport http` serves [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http) at `/mcp`, bound to localhost by default, with an optional bearer token.
 
 ## 📦 Install
 
@@ -43,6 +43,11 @@ cargo install --git https://github.com/kfuangsung/alpacars-mcp --locked alpacars
 | Live trading | `ALPACARS_MCP_LIVE=true` | `--live` | paper |
 | Read-only | `ALPACARS_MCP_READ_ONLY=true` | `--read-only` | off |
 | Default stock feed | `ALPACARS_MCP_DATA_FEED` | | `iex` (`sip`, `delayed_sip`, `boats`, `overnight`) |
+| Transport | `ALPACARS_MCP_TRANSPORT` | `--transport` | `stdio` (or `http`) |
+| HTTP listen address | `ALPACARS_MCP_BIND` | `--bind` | `127.0.0.1:8000` |
+| HTTP bearer token | `ALPACARS_MCP_HTTP_TOKEN` | | none; *required* for a non-loopback `--bind` |
+| HTTP allowed `Host` values | `ALPACARS_MCP_ALLOWED_HOSTS` | | `localhost,127.0.0.1,::1` |
+| HTTP allowed browser origins | `ALPACARS_MCP_ALLOWED_ORIGINS` | | none (requests with an `Origin` header are refused) |
 | Log level (stderr) | `RUST_LOG` | | `info` |
 
 Paper and live accounts have **different keys**. Use paper keys unless you pass `--live`.
@@ -75,6 +80,26 @@ Add `--read-only` after `alpacars-mcp` to explore without being able to trade.
 }
 ```
 
+### Streamable HTTP
+
+Run the server yourself and point clients at its URL:
+
+```bash
+export APCA_API_KEY_ID=your-paper-key APCA_API_SECRET_KEY=your-paper-secret
+export ALPACARS_MCP_HTTP_TOKEN=$(openssl rand -hex 32)
+alpacars-mcp --transport http            # http://127.0.0.1:8000/mcp
+
+claude mcp add --transport http alpaca http://127.0.0.1:8000/mcp \
+  --header "Authorization: Bearer $ALPACARS_MCP_HTTP_TOKEN"
+```
+
+One server process serves many clients and sessions with one set of Alpaca keys, so **everyone who can reach the port and holds the token acts on your account**. Keep these defaults unless you need otherwise:
+
+- **Loopback only.** The default bind is `127.0.0.1`. Binding any other address requires `ALPACARS_MCP_HTTP_TOKEN`, and clients must then reach the server by a name listed in `ALPACARS_MCP_ALLOWED_HOSTS`.
+- **Set a token even on localhost.** Without one, any program on the machine can call the tools.
+- **No TLS.** The server speaks plain HTTP. To expose it beyond the machine, put it behind a reverse proxy that terminates TLS, so the token isn't sent in the clear.
+- **Browsers are refused.** Requests carrying an `Origin` header are rejected, which keeps web pages you visit from calling the server. To use the browser-based MCP Inspector, allow its origin: `ALPACARS_MCP_ALLOWED_ORIGINS=http://localhost:6274`.
+
 ## 🧰 Tools
 
 | Area | Tools |
@@ -103,7 +128,7 @@ crates/
 
 - **Responses aren't mirrored.** The adapter serializes alpacars models straight to JSON, so new or renamed response fields appear without code changes.
 - **Inputs are owned here.** Tool parameters are this project's own types. The adapter maps them to alpacars requests using constructors and `..Default::default()`, and converts enums through Alpaca's wire strings rather than SDK variant names.
-- **Upgrades are deliberate.** `alpacars = "0.9"` is pinned and `Cargo.lock` is committed. Dependabot opens a separate PR for alpacars bumps. A weekly [compatibility job](.github/workflows/compat.yml) builds against alpacars `main`, so breaking changes show up before they're released.
+- **Upgrades are deliberate.** `alpacars = "0.10"` is pinned and `Cargo.lock` is committed. Dependabot opens a separate PR for alpacars bumps. A weekly [compatibility job](.github/workflows/compat.yml) builds against alpacars `main`, so breaking changes show up before they're released.
 
 ## 🧪 Development
 
@@ -134,7 +159,7 @@ APCA_API_KEY_ID=... APCA_API_SECRET_KEY=... npx @modelcontextprotocol/inspector 
 - **Data may be wrong.** Market data, news and screeners come from Alpaca and may be delayed, incomplete or inaccurate. The default `iex` feed covers only part of the market. Do not rely on it for time-sensitive decisions.
 - **Not affiliated.** This is an independent, unofficial project. It is not affiliated with, endorsed by or supported by Alpaca Markets or its affiliates, or by Anthropic. "Alpaca" is a trademark of its owner. Your use of Alpaca is governed by your agreements with Alpaca.
 - **No warranty, no liability.** The software is provided "as is", without warranty of any kind, as stated in [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE). The authors and contributors are not liable for any trading losses, missed trades, erroneous orders, data errors or other damages arising from its use.
-- **Your keys, your responsibility.** Keep API keys out of shared configs and version control. Anyone who can start this server with your keys can trade your account.
+- **Your keys, your responsibility.** Keep API keys out of shared configs and version control. Anyone who can start this server with your keys can trade your account, and so can anyone who can reach its HTTP endpoint when you run it with `--transport http`.
 
 **Recommended:** start with paper keys and `--read-only`, move to paper trading, and only use `--live` once you have reviewed how your client asks for confirmation.
 
