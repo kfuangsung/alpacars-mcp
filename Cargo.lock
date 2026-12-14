@@ -13,9 +13,9 @@ dependencies = [
 
 [[package]]
 name = "alpacars"
-version = "0.10.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "944002b3728c67d2cf2d167352a682d7e54048c713976f0f48ee5a0207f62750"
+checksum = "0348ad798b5016c9e6d0f7c3698adefcd5a2e418a1c6fe980c9d9711656e2dc7"
 dependencies = [
  "base64 0.23.1",
  "futures-util",
