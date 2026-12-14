@@ -13,7 +13,7 @@ readme = "../../README.md"
 
 [dependencies]
 alpacars-mcp-core.workspace = true
-alpacars = "0.10"
+alpacars = "0.11"
 rmcp = { workspace = true, features = ["server", "transport-io", "transport-streamable-http-server"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 tokio-util = "0.7"
